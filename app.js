@@ -28,55 +28,81 @@ function tile(card) {
 }
 $('.close').onclick = () => dialog.close();
 dialog.onclick = event => { if (event.target === dialog) dialog.close(); };
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const shortPositions = ['Сейчас', 'Что влияет', 'К чему идёт'];
 function renderSpread(mixing = false) {
+  $('#result').hidden = false;
+  $('.notes').replaceChildren();
   $('.spread').replaceChildren(...positions.map((label, i) => {
     const article = node('article');
-    const heading = node('span', '', 'position');
-    heading.append(node('b', ['I','II','III'][i]), label);
-    article.append(heading);
-    if (spread.length && !mixing) {
-      const face = tile(spread[i]);
-      face.classList.add('deal');
-      face.style.animationDelay = i * .1 + 's';
-      article.append(face, node('p', spread[i].prediction));
-    } else {
-      const back = node('div', '', mixing ? 'back mix' : 'back');
-      back.append(node('span','✥','seal'), node('strong','ТАРО ЛОГИСТА'), node('i','«Не вопрошай логиста о будущем, ибо сам он пребывает в неведении».'));
+    article.append(node('span', shortPositions[i], 'position'));
+    if (mixing) {
+      const back = node('div', '', 'back mix');
+      back.style.animationDelay = i * -.12 + 's';
+      back.append(node('span', '✥', 'seal'));
       article.append(back);
+    } else {
+      const card = spread[i];
+      const face = tile(card);
+      face.classList.add('deal');
+      face.style.animationDelay = i * .12 + 's';
+      article.append(face);
+      const note = node('section', '', 'note');
+      note.append(node('small', label), node('h3', card.title), node('p', card.prediction));
+      $('.notes').append(note);
     }
     return article;
   }));
+}
+function showResult() {
+  renderSpread();
+  $('#actions').hidden = false;
+  $('#privacy').hidden = !question;
+  $('.question-summary').textContent = question;
+  $('#draw').textContent = 'Новый расклад →';
+  $('#result h2').focus({preventScroll:true});
+  $('#result').scrollIntoView({behavior:reducedMotion() ? 'instant' : 'smooth'});
 }
 async function draw(event) {
   event.preventDefault();
   if ($('#draw').disabled) return;
   $('#draw').disabled = true;
   $('#actions').hidden = true;
+  $('#include-question').checked = false;
   question = $('#question').value.trim();
+  $('.question-summary').textContent = question;
   const pool = [...deck];
   spread = positions.map(() => pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+  history.replaceState(null, '', location.pathname + location.search);
   renderSpread(true);
+  $('#result').scrollIntoView({behavior:reducedMotion() ? 'instant' : 'smooth'});
   statusLine.textContent = 'Карты перемешиваются. Перевозчик уточняет у водителя…';
-  await new Promise(resolve => setTimeout(resolve, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 550));
-  renderSpread();
-  statusLine.textContent = question ? 'Ваш вопрос — ' + question : 'Расклад готов. Окончательное подтверждение ожидается от перевозчика.';
-  $('#actions').hidden = false;
-  $('#draw').textContent = '✧　Новый расклад';
+  await new Promise(resolve => setTimeout(resolve, reducedMotion() ? 0 : 800));
+  showResult();
+  statusLine.textContent = 'Расклад готов.';
   $('#draw').disabled = false;
 }
-const reading = () => ['Таро Логиста', question, ...spread.map((c,i) => positions[i] + '\n' + c.number + '. ' + c.title + '\n' + c.prediction)].filter(Boolean).join('\n\n');
-async function copy() {
-  try { await navigator.clipboard.writeText(reading()); }
+const includedQuestion = () => $('#include-question').checked ? question : '';
+const reading = () => ['Таро Логиста', includedQuestion(), ...spread.map((c,i) => positions[i] + '\n' + c.number + '. ' + c.title + '\n' + c.prediction)].filter(Boolean).join('\n\n');
+function spreadUrl() {
+  const url = new URL(location.pathname, location.origin);
+  url.hash = 'cards=' + spread.map(card => card.id).join(',');
+  return url.href;
+}
+async function copy(value, message) {
+  try { await navigator.clipboard.writeText(value); }
   catch {
     const area = node('textarea');
-    area.value = reading();
+    area.value = value;
     document.body.append(area);
     area.select();
-    const ok = document.execCommand('copy');
-    if (!ok) { statusLine.textContent = 'Выделенный текст можно скопировать вручную.'; return; }
+    if (!document.execCommand('copy')) {
+      statusLine.textContent = 'Выделенный текст можно скопировать вручную.';
+      return;
+    }
     area.remove();
   }
-  statusLine.textContent = 'Текст расклада скопирован.';
+  statusLine.textContent = message;
 }
 function wrap(ctx,text,width) {
   const lines = [''];
@@ -92,26 +118,29 @@ function wrap(ctx,text,width) {
   return lines;
 }
 async function pngFile() {
-  const cards = [...spread], prompt = question;
+  const cards = [...spread], prompt = includedQuestion();
   const imgs = cards.map(picture);
   await Promise.all(imgs.map(img => img.decode()));
   const canvas = document.createElement('canvas');
-  canvas.width = 1200;
+  canvas.width = 900;
   const ctx = canvas.getContext('2d');
-  ctx.font = '28px Georgia';
-  const questions = prompt ? wrap(ctx,prompt,1090) : [];
-  const top = 136 + questions.length * 38;
-  ctx.font = '24px Georgia';
-  const captions = cards.map(c => wrap(ctx,c.prediction,337));
-  canvas.height = top + 553 + Math.max(...captions.map(lines => lines.length)) * 32;
-  ctx.fillStyle = '#f4efdf'; ctx.fillRect(0,0,1200,canvas.height);
-  ctx.fillStyle = '#193c32'; ctx.textAlign = 'center'; ctx.font = '54px Georgia'; ctx.fillText('Таро Логиста',600,72);
-  ctx.font = '28px Georgia'; questions.forEach((line,j) => ctx.fillText(line,600,120+j*38));
+  ctx.font = '32px Georgia';
+  const questions = prompt ? wrap(ctx,prompt,792) : [];
+  const captions = cards.map(c => wrap(ctx,c.prediction,792));
+  canvas.height = 635 + questions.length * 42 + captions.reduce((sum, lines) => sum + 132 + lines.length * 41, 0);
+  ctx.fillStyle = '#142331'; ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle = '#f4efe4'; ctx.font = 'italic 72px Georgia'; ctx.fillText('Таро Логиста',54,105);
+  ctx.font = '32px Georgia';
+  questions.forEach((line,j) => ctx.fillText(line,54,164+j*42));
+  const top = 168 + questions.length * 42;
+  imgs.forEach((img,i) => ctx.drawImage(img,54+i*270,top,244,328));
+  let y = top + 408;
   cards.forEach((c,i) => {
-    const x = 210+i*390;
-    ctx.font = 'italic 25px Georgia'; ctx.fillText(positions[i],x,top,365);
-    ctx.drawImage(imgs[i],x-174,top+20,348,468);
-    ctx.font = '24px Georgia'; captions[i].forEach((line,j) => ctx.fillText(line,x,top+526+j*32));
+    ctx.fillStyle = '#aed0df'; ctx.font = '25px sans-serif'; ctx.fillText(positions[i],54,y);
+    ctx.fillStyle = '#f4efe4'; ctx.font = 'bold 38px Georgia'; ctx.fillText(c.number + '. ' + c.title,54,y+55,792);
+    ctx.font = '32px Georgia';
+    captions[i].forEach((line,j) => ctx.fillText(line,54,y+106+j*41));
+    y += 132 + captions[i].length * 41;
   });
   const blob = await new Promise(resolve => canvas.toBlob(resolve,'image/png'));
   if (!blob) throw Error('PNG');
@@ -142,10 +171,16 @@ async function init() {
   if (!response.ok) throw Error('deck');
   deck = await response.json();
   if ($('.grid')) { $('.grid').replaceChildren(...deck.map(tile)); return; }
-  renderSpread();
+  const ids = new URLSearchParams(location.hash.slice(1)).get('cards')?.split(',') || [];
+  if (ids.length === 3 && new Set(ids).size === 3 && ids.every(id => deck.some(c => c.id === id))) {
+    spread = ids.map(id => deck.find(c => c.id === id));
+    showResult();
+  }
+  $('#again').onclick = draw;
   $('form').onsubmit = draw;
   $('#draw').disabled = false;
-  $('#copy').onclick = copy;
+  $('#copy').onclick = () => copy(reading(), 'Текст скопирован.');
+  $('#link').onclick = () => copy(spreadUrl(), 'Ссылка на расклад скопирована.');
   $('#png').onclick = () => exportReading(false);
   $('#share').onclick = () => exportReading(true);
 }
