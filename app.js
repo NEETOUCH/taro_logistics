@@ -4,7 +4,31 @@ const positions = ['Что происходит сейчас', 'Что влия�
 const statusLine = $('.status');
 const dialog = $('dialog');
 let deck, spread = [], question = '';
-const imagePath = card => 'assets/cards/' + card.id + '.svg';
+function imagePath(card) {
+  if (card.face !== 'typographic') return 'assets/cards/' + card.id + '.svg';
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('width', '240');
+  svg.setAttribute('height', '323');
+  svg.innerHTML = `<rect width="240" height="323" rx="4" fill="#efdbac"/>
+    <rect x="7" y="7" width="226" height="309" fill="none" stroke="#283f34"/>
+    <rect x="12" y="12" width="216" height="299" fill="none" stroke="#ac8b52"/>
+    <path d="M49 115h142M80 235h80" stroke="#ac8b52"/>`;
+  function line(value, y, size, italic = false) {
+    const text = document.createElementNS(svg.namespaceURI, 'text');
+    Object.entries({x:120, y, 'font-family':'Georgia,serif', 'font-size':size,
+      'text-anchor':'middle', fill:'#283f34', 'font-style':italic ? 'italic' : 'normal'})
+      .forEach(([name, attr]) => text.setAttribute(name, attr));
+    text.textContent = value;
+    svg.append(text);
+  }
+  line(card.number, 86, 36);
+  const ctx = document.createElement('canvas').getContext('2d');
+  ctx.font = '24px Georgia';
+  const lines = wrap(ctx, card.title, 195);
+  lines.forEach((title, i) => line(title, 179 + (i - (lines.length - 1) / 2) * 29, 24));
+  line('Таро Логиста', 275, 16, true);
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+}
 function node(tag, text, className) {
   const el = document.createElement(tag);
   if (text) el.textContent = text;
