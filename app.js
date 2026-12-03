@@ -36,8 +36,8 @@ function renderSpread(mixing = false) {
   $('.spread').replaceChildren(...positions.map((label, i) => {
     const article = node('article');
     article.append(node('span', shortPositions[i], 'position'));
-    if (mixing) {
-      const back = node('div', '', 'back mix');
+    if (mixing || !spread.length) {
+      const back = node('div', '', mixing ? 'back mix' : 'back');
       back.style.animationDelay = i * -.12 + 's';
       back.append(node('span', '✥', 'seal'));
       article.append(back);
@@ -73,9 +73,11 @@ async function draw(event) {
   $('.question-summary').textContent = question;
   const pool = [...deck];
   spread = positions.map(() => pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
-  history.replaceState(null, '', location.pathname + location.search);
+  if (location.hash) {
+    try { history.replaceState(null, '', location.pathname + location.search); }
+    catch { /* Embedded browsers can restrict History API access. */ }
+  }
   renderSpread(true);
-  $('#result').scrollIntoView({behavior:reducedMotion() ? 'instant' : 'smooth'});
   statusLine.textContent = 'Карты перемешиваются. Перевозчик уточняет у водителя…';
   await new Promise(resolve => setTimeout(resolve, reducedMotion() ? 0 : 800));
   showResult();
@@ -175,6 +177,8 @@ async function init() {
   if (ids.length === 3 && new Set(ids).size === 3 && ids.every(id => deck.some(c => c.id === id))) {
     spread = ids.map(id => deck.find(c => c.id === id));
     showResult();
+  } else {
+    renderSpread();
   }
   $('#again').onclick = draw;
   $('form').onsubmit = draw;

@@ -20,3 +20,16 @@ button{border-color:#647f8d}#privacy{font:15px Arial;margin-bottom:12px}#privacy
 @keyframes shuffle-hand{from{transform:translateX(-4px) rotate(-3deg)}to{transform:translateX(5px) rotate(3deg)}}
 @media(max-width:760px){.midnight{grid-template-columns:minmax(0,1fr) 95px;align-items:start;gap:0 12px;text-align:left;min-height:0;padding-block:26px}.hero-copy{display:contents}.midnight .eyebrow,.midnight h1,.midnight .excerpt{grid-column:1}.midnight h1{margin:12px 0;font-size:40px}.midnight .excerpt{font-size:17px}.midnight .eyebrow{justify-content:start}.featured{grid-column:2;grid-row:1/4;align-self:center;width:100%}.midnight form{grid-column:1/-1}.spread{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.position{font-size:14px}.back{padding:0}.back .seal{width:36px;height:36px;font-size:20px;line-height:30px}.notes{grid-template-columns:1fr;gap:15px}.note p{font-size:17px}.fields{display:grid}#actions button{font-size:14px;padding:11px 15px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.tabletop{background:radial-gradient(ellipse at 70% 22%,#263e50 0,transparent 58%),#142331;padding-top:clamp(24px,4vw,48px);min-height:77vh}
+.table-title{background:none;border:0;text-align:center;margin-bottom:24px}
+.table-title p{color:#bbd6e0;font:14px Georgia,serif}
+.table-title h1{font:clamp(42px,5vw,68px)/1.07 Georgia,serif;margin:9px 0}
+.table-title em{color:#b5dbef}
+.tabletop form{max-width:740px;margin:0 auto 30px;border:0;padding:0}
+.tabletop #result{max-width:920px;margin:auto;scroll-margin-top:16px}
+.tabletop h2{font-size:clamp(25px,3vw,38px);text-align:center;margin:0 0 15px}
+.tabletop .spread{margin:12px 0 0}
+.tabletop .back{min-height:0;width:100%;border:5px double #94afbf;outline-offset:-10px;outline:1px solid #879da862}
+.tabletop .position{text-align:center}.tabletop #actions{text-align:center}
+.tabletop .question-summary{text-align:center}
+@media(max-width:760px){.tabletop{padding-inline:16px}.tabletop .spread{gap:9px}.tabletop .position{font-size:13px;margin-bottom:7px}.tabletop .back{width:100%}.tabletop .fields{gap:7px}.tabletop form{margin-bottom:20px}}
